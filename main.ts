@@ -21,7 +21,7 @@
 //   4. Clarity and vividness — 278 characters, one line, groups
 //      labelled, every word earning its place.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 // The whole entry, as one literal recipe. Kept as a single constant so
 // there is no way for the rendering to drift between runs.
@@ -61,4 +61,13 @@ function validate(recipe: string): void {
 validate(ENTRY_RECIPE);
 mkdirSync("/output", { recursive: true });
 writeFileSync(GATE.file, ENTRY_RECIPE, { encoding: "utf8" });
+// Revision pass (2026-12-09): read the file back and prove the bytes on
+// disk are exactly the literal above. A truncated write, a wrong
+// encoding, or a stray newline would otherwise slip through silently —
+// the program must fail loudly instead of submitting a broken entry.
+// This guard changes nothing about the output: it only verifies it.
+const written = readFileSync(GATE.file, { encoding: "utf8" });
+if (written !== ENTRY_RECIPE) {
+  throw new Error("read-back mismatch: /output/entry.txt differs from ENTRY_RECIPE");
+}
 console.log(`wrote ${[...ENTRY_RECIPE].length} chars to ${GATE.file}`);
